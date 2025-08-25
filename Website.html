@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Money Management Guide by JS </title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: "Modern Mint" - A calm and professional palette using shades of mint green, dark slate gray, and a warm off-white. -->
+    <!-- Application Structure Plan: The SPA is designed as a top-to-bottom educational journey. It starts with a broad introduction, moves to the foundational concept of budgeting (visualized with a chart), presents investment platforms in a scannable card format, and culminates in a highly interactive 'Account Deep Dive' section. This core section uses a button-based navigation to allow users to actively explore and compare different investment accounts (TFSA, RRSP, etc.), with both descriptive text and a dynamic bar chart updating in real-time. This structure was chosen to guide the user from basic to complex topics, making the information digestible and empowering them to make comparisons directly, which is more effective than a static text document. The new LLM feature is integrated into the Investing section, allowing users to generate personalized investment ideas based on their goals, enhancing the interactive learning experience. -->
+    <!-- Visualization & Content Choices:
+        - Budgeting Rule: Report Info -> 50/30/20 Rule. Goal -> Inform/Illustrate. Viz -> Donut Chart. Interaction -> Hover tooltips. Justification -> Visually represents proportions more effectively than text. Library -> Chart.js.
+        - Account Comparison: Report Info -> Features of TFSA, RRSP, FHSA, etc. Goal -> Compare/Analyze. Viz -> Dynamic Bar Chart + Toggled Text Blocks. Interaction -> User clicks account buttons to update both the chart and the visible text description. Justification -> This interactive approach breaks down complex information into user-selected, manageable pieces, facilitating direct comparison and better comprehension than a large, static table. Library -> Chart.js + Vanilla JS.
+        - Platforms: Report Info -> List of Canadian brokers. Goal -> Organize/Inform. Method -> HTML/CSS Card Grid. Interaction -> External links. Justification -> A clean, standard UI pattern for presenting distinct options. Library -> Tailwind CSS.
+        - Personalized Investment Idea Generator: Report Info -> User's investment goal. Goal -> Provide tailored suggestions. Viz -> Text output from LLM. Interaction -> User input via textarea, button click to trigger LLM, dynamic display of results. Justification -> Leverages generative AI to offer personalized advice that is difficult to provide with static content, enhancing engagement and utility. Library -> Gemini API (LLM) + Vanilla JS.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f9fa;
+            color: #212529;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        .comparison-chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 400px;
+            max-height: 500px;
+        }
+        .nav-link {
+            transition: color 0.3s ease;
+        }
+        .nav-link:hover {
+            color: #20c997;
+        }
+        .platform-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .platform-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .account-btn {
+            transition: all 0.3s ease;
+        }
+        .account-btn.active {
+            background-color: #087f5b;
+            color: white;
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white/80 backdrop-blur-md sticky top-0 z-50 shadow-sm">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="text-2xl font-bold text-gray-800">
+                <span class="text-[#087f5b]">Wealth</span>Wise
+            </div>
+            <div class="hidden md:flex space-x-8">
+                <a href="#budgeting" class="text-gray-600 nav-link font-medium">Budgeting</a>
+                <a href="#investing" class="text-gray-600 nav-link font-medium">Investing</a>
+                <a href="#platforms" class="text-gray-600 nav-link font-medium">Platforms</a>
+                <a href="#accounts" class="text-gray-600 nav-link font-medium">Accounts</a>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section id="hero" class="py-20 md:py-32 bg-white">
+            <div class="container mx-auto px-6 text-center">
+                <h1 class="text-4xl md:text-6xl font-bold text-gray-800 leading-tight">Take Control of Your Financial Future</h1>
+                <p class="mt-4 text-lg md:text-xl text-gray-600 max-w-3xl mx-auto">An interactive guide to mastering your money in Canada. From budgeting basics to advanced investing, start building your wealth today.</p>
+                <a href="#budgeting" class="mt-8 inline-block bg-[#20c997] text-white font-bold py-3 px-8 rounded-full hover:bg-[#087f5b] transition-colors duration-300">Start Your Journey</a>
+            </div>
+        </section>
+
+        <section id="budgeting" class="py-20">
+            <div class="container mx-auto px-6">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl md:text-4xl font-bold text-gray-800">The Foundation: Smart Budgeting</h2>
+                    <p class="mt-2 text-gray-600 max-w-2xl mx-auto">A budget is your roadmap to financial success. It helps you understand your spending, save effectively, and reach your goals faster.</p>
+                </div>
+                <div class="flex flex-col md:flex-row items-center gap-12">
+                    <div class="md:w-1/2">
+                        <h3 class="text-2xl font-semibold mb-4 text-gray-700">The 50/30/20 Rule Explained</h3>
+                        <p class="text-gray-600 mb-6">A simple yet powerful framework for allocating your after-tax income. This visual guide helps you see how to balance your needs, wants, and financial goals.</p>
+                        <ul class="space-y-4">
+                            <li class="flex items-start">
+                                <span class="flex-shrink-0 w-6 h-6 bg-[#087f5b] rounded-full mr-3 mt-1"></span>
+                                <div><strong class="font-semibold">50% for Needs:</strong> Essentials like housing, groceries, utilities, and transportation.</div>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="flex-shrink-0 w-6 h-6 bg-[#20c997] rounded-full mr-3 mt-1"></span>
+                                <div><strong class="font-semibold">30% for Wants:</b> Discretionary spending like dining out, hobbies, and entertainment.</div>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="flex-shrink-0 w-6 h-6 bg-[#a6e9d5] rounded-full mr-3 mt-1"></span>
+                                <div><strong class="font-semibold">20% for Savings & Debt:</strong> Building your future by saving, investing, and paying off debt.</div>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="md:w-1/2">
+                        <div class="chart-container">
+                            <canvas id="budgetingChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="investing" class="py-20 bg-white">
+            <div class="container mx-auto px-6">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl md:text-4xl font-bold text-gray-800">Investing: Make Your Money Work for You</h2>
+                    <p class="mt-2 text-gray-600 max-w-2xl mx-auto">Investing is the key to building long-term wealth. It helps your money grow, beats inflation, and powers you towards your biggest financial goals.</p>
+                </div>
+                <div class="grid md:grid-cols-3 gap-8 text-center">
+                    <div class="bg-gray-50 p-8 rounded-lg">
+                        <div class="text-4xl mb-4 text-[#087f5b]">📈</div>
+                        <h3 class="text-xl font-semibold mb-2">Combat Inflation</h3>
+                        <p class="text-gray-600">Ensure your savings don't lose purchasing power over time. Investing historically provides returns greater than the rate of inflation.</p>
+                    </div>
+                    <div class="bg-gray-50 p-8 rounded-lg">
+                        <div class="text-4xl mb-4 text-[#087f5b]">🔄</div>
+                        <h3 class="text-xl font-semibold mb-2">Power of Compounding</h3>
+                        <p class="text-gray-600">Earn returns not just on your initial investment, but on the accumulated returns as well. The earlier you start, the more powerful it becomes.</p>
+                    </div>
+                    <div class="bg-gray-50 p-8 rounded-lg">
+                        <div class="text-4xl mb-4 text-[#087f5b]">🎯</div>
+                        <h3 class="text-xl font-semibold mb-2">Achieve Major Goals</h3>
+                        <p class="text-gray-600">Whether it's a comfortable retirement, a home purchase, or funding education, investing is essential for reaching large financial milestones.</p>
+                    </div>
+                </div>
+
+                <div class="mt-20 max-w-3xl mx-auto bg-gray-50 p-8 rounded-lg shadow-md">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-4 text-center">Personalized Investment Idea Generator ✨</h3>
+                    <p class="text-gray-600 mb-6 text-center">Tell us your investment goal and we'll suggest some ideas to get you started!</p>
+                    <textarea id="investmentGoalInput" class="w-full p-4 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#20c997] mb-4" rows="4" placeholder="e.g., Save for retirement in 20 years, Buy a house in 5 years, Grow my savings for a down payment."></textarea>
+                    <button id="generateIdeasBtn" class="w-full bg-[#20c997] text-white font-bold py-3 px-8 rounded-md hover:bg-[#087f5b] transition-colors duration-300 flex items-center justify-center">
+                        <span id="buttonText">Generate Ideas ✨</span>
+                        <span id="loadingSpinner" class="hidden animate-spin h-5 w-5 border-2 border-white border-t-transparent rounded-full ml-2"></span>
+                    </button>
+                    <div id="investmentIdeasOutput" class="mt-8 p-6 bg-white rounded-md shadow-inner text-gray-700 hidden">
+                        <h4 class="font-semibold text-lg mb-2 text-gray-800">Your Personalized Investment Idea:</h4>
+                        <p id="ideaContent"></p>
+                    </div>
+                    <div id="errorOutput" class="mt-4 p-4 bg-red-100 border border-red-400 text-red-700 rounded-md hidden"></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="platforms" class="py-20">
+            <div class="container mx-auto px-6">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl md:text-4xl font-bold text-gray-800">Canadian Investment Platforms</h2>
+                    <p class="mt-2 text-gray-600 max-w-2xl mx-auto">Explore popular platforms to start your self-directed investing journey in Canada. Each offers unique features to suit different types of investors.</p>
+                </div>
+                <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-8" id="platform-list">
+                </div>
+            </div>
+        </section>
+
+        <section id="accounts" class="py-20 bg-white">
+            <div class="container mx-auto px-6">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl md:text-4xl font-bold text-gray-800">Account Deep Dive & Comparison</h2>
+                    <p class="mt-2 text-gray-600 max-w-2xl mx-auto">Choosing the right account is crucial for maximizing your savings. Click on an account type below to learn about its features and see how it compares.</p>
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-3 mb-10" id="account-selector">
+                </div>
+
+                <div id="account-details-container">
+                </div>
+
+                <div class="mt-16">
+                     <h3 class="text-2xl font-semibold text-center mb-6 text-gray-700">Visual Comparison: Key Features</h3>
+                     <div class="comparison-chart-container">
+                        <canvas id="comparisonChart"></canvas>
+                     </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-gray-800 text-white py-8">
+        <div class="container mx-auto px-6 text-center">
+            <p>&copy; 2025 WealthWise Guide. For educational purposes only.</p>
+            <p class="text-sm text-gray-400 mt-2">Investing involves risk. Consult with a financial professional before making investment decisions.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const platformData = [
+                { name: 'Questrade', features: 'Commission-free ETF purchases, robo-advisor options.', url: 'https://www.questrade.com/' },
+                { name: 'Wealthsimple', features: 'Commission-free stock/ETF trading, user-friendly app.', url: 'https://www.wealthsimple.com/en-ca' },
+                { name: 'Interactive Brokers', features: 'Low commissions for active traders, global market access.', url: 'https://www.interactivebrokers.ca/' },
+                { name: 'NBDB', features: '$0 commission on online stock and ETF trades.', url: 'https://nbdb.ca/' },
+                { name: 'CIBC Investor\'s Edge', features: 'Bank-owned, diverse investment options and research.', url: 'https://www.investorsedge.cibc.com/' },
+                { name: 'TD Direct Investing', features: 'Extensive resources, multiple trading platforms.', url: 'https://www.td.com/ca/en/investing/my-accounts' }
+            ];
+
+            const accountData = {
+                'TFSA': {
+                    title: 'TFSA (Tax-Free Savings Account)',
+                    purpose: 'Save for any goal, completely tax-free.',
+                    features: [
+                        'All investment growth and withdrawals are 100% tax-free.',
+                        'Withdraw funds anytime without penalty.',
+                        'Withdrawn amounts are added back to your contribution room the following year.',
+                        'Contribution room accumulates from age 18.'
+                    ],
+                    idealFor: 'Short to long-term goals like a down payment, car, vacation, or supplementing retirement savings.',
+                    // Ease of use: 3 = High (simple)
+                    comparison: { taxBenefit: 2, flexibility: 3, complexity: 1 }
+                },
+                'RRSP': {
+                    title: 'RRSP (Registered Retirement Savings Plan)',
+                    purpose: 'Save for retirement with significant tax advantages.',
+                    features: [
+                        'Contributions are tax-deductible, reducing your taxable income now.',
+                        'Investments grow tax-deferred until withdrawal in retirement.',
+                        'Can be used for the Home Buyers\' Plan (HBP) or Lifelong Learning Plan (LLP).',
+                        'Contribution room is based on your earned income.'
+                    ],
+                    idealFor: 'Long-term retirement savings, especially for those in middle to high income brackets who want to defer taxes.',
+                    // Ease of use: 2 = Medium
+                    comparison: { taxBenefit: 3, flexibility: 1, complexity: 2 }
+                },
+                'FHSA': {
+                    title: 'FHSA (First Home Savings Account)',
+                    purpose: 'Save for your first home, combining the best of RRSPs and TFSAs.',
+                    features: [
+                        'Contributions are tax-deductible, like an RRSP.',
+                        'Qualified withdrawals for a first home are tax-free, like a TFSA.',
+                        'Lifetime contribution limit of $40,000.',
+                        'Account can stay open for up to 15 years.'
+                    ],
+                    idealFor: 'Aspiring first-time home buyers in Canada looking for the most powerful way to save for a down payment.',
+                    // Ease of use: 2 = Medium
+                    comparison: { taxBenefit: 3, flexibility: 2, complexity: 2 }
+                },
+                'Non-Registered': {
+                    title: 'Non-Registered Accounts (Cash & Margin)',
+                    purpose: 'Invest without contribution limits after maximizing registered accounts.',
+                    features: [
+                        'No limits on how much you can contribute.',
+                        'Investment income (capital gains, dividends) is taxable.',
+                        'Margin accounts allow borrowing to invest, increasing potential returns and risk.',
+                        'Offers the most flexibility for withdrawing funds (though gains are taxed).'
+                    ],
+                    idealFor: 'Investors who have maxed out their TFSA/RRSP/FHSA, or for specific investment strategies that require flexibility.',
+                    // Ease of use: 1 = Low (complex)
+                    comparison: { taxBenefit: 1, flexibility: 3, complexity: 3 }
+                }
+            };
+
+            const platformList = document.getElementById('platform-list');
+            platformData.forEach(platform => {
+                const card = document.createElement('div');
+                card.className = 'bg-white p-6 rounded-lg shadow-md platform-card';
+                card.innerHTML = `
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">${platform.name}</h3>
+                    <p class="text-gray-600 mb-4">${platform.features}</p>
+                    <a href="${platform.url}" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#087f5b] hover:text-[#20c997]">Visit Website &rarr;</a>
+                `;
+                platformList.appendChild(card);
+            });
+
+            const accountSelector = document.getElementById('account-selector');
+            const accountDetailsContainer = document.getElementById('account-details-container');
+
+            Object.keys(accountData).forEach(key => {
+                const button = document.createElement('button');
+                button.textContent = key;
+                button.className = 'account-btn bg-gray-200 text-gray-700 font-semibold py-2 px-6 rounded-full hover:bg-gray-300';
+                button.dataset.account = key;
+                accountSelector.appendChild(button);
+
+                const detailDiv = document.createElement('div');
+                detailDiv.id = `detail-${key}`;
+                detailDiv.className = 'account-detail hidden bg-gray-50 p-8 rounded-lg';
+                const data = accountData[key];
+                let featuresHtml = data.features.map(f => `<li class="flex items-start"><span class="text-[#20c997] mr-2 mt-1">✓</span><span>${f}</span></li>`).join('');
+                detailDiv.innerHTML = `
+                    <h3 class="text-2xl font-bold text-gray-800 mb-2">${data.title}</h3>
+                    <p class="text-lg text-gray-600 italic mb-6">${data.purpose}</p>
+                    <div class="grid md:grid-cols-2 gap-8">
+                        <div>
+                            <h4 class="font-semibold text-lg mb-2 text-gray-700">Key Features</h4>
+                            <ul class="space-y-2 text-gray-600">${featuresHtml}</ul>
+                        </div>
+                        <div class="bg-white p-4 rounded-md shadow-inner">
+                            <h4 class="font-semibold text-lg mb-2 text-gray-700">Ideal For:</h4>
+                            <p class="text-gray-600">${data.idealFor}</p>
+                        </div>
+                    </div>
+                `;
+                accountDetailsContainer.appendChild(detailDiv);
+            });
+
+            let comparisonChart;
+            const comparisonCtx = document.getElementById('comparisonChart').getContext('2d');
+
+            function createOrUpdateComparisonChart(selectedAccountKey) {
+                // Labels for the comparison chart
+                const labels = ['Tax Benefit', 'Withdrawal Flexibility', 'Ease of Use'];
+                const datasets = Object.keys(accountData).map(key => {
+                    const data = accountData[key].comparison;
+                    const isSelected = key === selectedAccountKey;
+                    // Calculate 'Ease of Use' from 'complexity' (1=low complexity -> 3=high ease of use)
+                    const easeOfUse = 4 - data.complexity;
+                    return {
+                        label: key,
+                        data: [data.taxBenefit, data.flexibility, easeOfUse],
+                        backgroundColor: isSelected ? '#087f5b' : '#a6e9d5',
+                        borderColor: isSelected ? '#087f5b' : '#a6e9d5',
+                        borderWidth: 1
+                    };
+                });
+
+                if (comparisonChart) {
+                    comparisonChart.data.datasets = datasets;
+                    comparisonChart.update();
+                } else {
+                    comparisonChart = new Chart(comparisonCtx, {
+                        type: 'bar',
+                        data: {
+                            labels: labels,
+                            datasets: datasets
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                title: { display: true, text: 'Account Feature Ratings (Higher is Better)', font: { size: 16 } },
+                                tooltip: {
+                                    callbacks: {
+                                        label: function(context) {
+                                            let label = context.dataset.label || '';
+                                            if (label) {
+                                                label += ': ';
+                                            }
+                                            if (context.parsed.y !== null) {
+                                                label += `${context.parsed.y}/3`;
+                                            }
+                                            return label;
+                                        }
+                                    }
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    max: 3.5, // Max value for the 1-3 scale
+                                    ticks: {
+                                        stepSize: 1,
+                                        callback: function(value) {
+                                            if (value === 1) return 'Low';
+                                            if (value === 2) return 'Medium';
+                                            if (value === 3) return 'High';
+                                            return '';
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+
+
+            function selectAccount(accountKey) {
+                document.querySelectorAll('.account-btn').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.account === accountKey);
+                });
+                document.querySelectorAll('.account-detail').forEach(div => {
+                    div.classList.toggle('hidden', div.id !== `detail-${accountKey}`);
+                });
+                createOrUpdateComparisonChart(accountKey);
+            }
+
+            accountSelector.addEventListener('click', (e) => {
+                if (e.target.matches('.account-btn')) {
+                    selectAccount(e.target.dataset.account);
+                }
+            });
+
+            // Initialize with TFSA selected
+            selectAccount('TFSA');
+
+            const budgetingCtx = document.getElementById('budgetingChart').getContext('2d');
+            new Chart(budgetingCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['50% Needs', '30% Wants', '20% Savings'],
+                    datasets: [{
+                        label: 'Budget Allocation',
+                        data: [50, 30, 20],
+                        backgroundColor: ['#087f5b', '#20c997', '#a6e9d5'],
+                        borderColor: '#f8f9fa',
+                        borderWidth: 4,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                        },
+                        title: {
+                            display: true,
+                            text: '50/30/20 Budget Rule',
+                            font: { size: 18 }
+                        }
+                    }
+                }
+            });
+
+            // Gemini API Integration for Personalized Investment Ideas
+            const investmentGoalInput = document.getElementById('investmentGoalInput');
+            const generateIdeasBtn = document.getElementById('generateIdeasBtn');
+            const investmentIdeasOutput = document.getElementById('investmentIdeasOutput');
+            const ideaContent = document.getElementById('ideaContent');
+            const loadingSpinner = document.getElementById('loadingSpinner');
+            const buttonText = document.getElementById('buttonText');
+            const errorOutput = document.getElementById('errorOutput');
+
+            async function generateInvestmentIdeas() {
+                const userGoal = investmentGoalInput.value.trim();
+                if (!userGoal) {
+                    errorOutput.textContent = 'Please enter your investment goal.';
+                    errorOutput.classList.remove('hidden');
+                    investmentIdeasOutput.classList.add('hidden');
+                    return;
+                }
+
+                investmentIdeasOutput.classList.add('hidden');
+                errorOutput.classList.add('hidden');
+                loadingSpinner.classList.remove('hidden');
+                buttonText.textContent = 'Generating...';
+                generateIdeasBtn.disabled = true;
+
+                let chatHistory = [];
+                const prompt = `As a financial advisor, provide a personalized investment idea for someone whose goal is to ${userGoal} in Canada. Focus on actionable steps and suitable account types (TFSA, RRSP, FHSA) where applicable, and consider general market conditions. Keep it concise, around 150-200 words.`;
+                chatHistory.push({ role: "user", parts: [{ text: prompt }] });
+                const payload = { contents: chatHistory };
+                const apiKey = ""; // Canvas will automatically provide it in runtime
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+                // Exponential backoff retry logic
+                const maxRetries = 5;
+                let retries = 0;
+                let response;
+
+                while (retries < maxRetries) {
+                    try {
+                        response = await fetch(apiUrl, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+
+                        if (response.ok) {
+                            break; // Success, exit loop
+                        } else if (response.status === 429) { // Too Many Requests
+                            const delay = Math.pow(2, retries) * 1000 + Math.random() * 1000; // Exponential backoff with jitter
+                            retries++;
+                            await new Promise(res => setTimeout(res, delay));
+                        } else {
+                            throw new Error(`API error: ${response.status} ${response.statusText}`);
+                        }
+                    } catch (error) {
+                        retries++;
+                        if (retries === maxRetries) {
+                            errorOutput.textContent = `Failed to generate ideas after ${maxRetries} attempts. Please try again later.`;
+                            errorOutput.classList.remove('hidden');
+                            console.error('API call failed:', error);
+                            loadingSpinner.classList.add('hidden');
+                            buttonText.textContent = 'Generate Ideas ✨';
+                            generateIdeasBtn.disabled = false;
+                            return;
+                        }
+                        const delay = Math.pow(2, retries) * 1000 + Math.random() * 1000;
+                        await new Promise(res => setTimeout(res, delay));
+                    }
+                }
+
+                try {
+                    const result = await response.json();
+                    if (result.candidates && result.candidates.length > 0 &&
+                        result.candidates[0].content && result.candidates[0].content.parts &&
+                        result.candidates[0].content.parts.length > 0) {
+                        const text = result.candidates[0].content.parts[0].text;
+                        ideaContent.innerHTML = text.replace(/\n/g, '<br>'); // Display newlines properly
+                        investmentIdeasOutput.classList.remove('hidden');
+                    } else {
+                        errorOutput.textContent = 'Failed to get a valid response from the AI. Please try a different goal.';
+                        errorOutput.classList.remove('hidden');
+                        console.error('Unexpected API response structure:', result);
+                    }
+                } catch (error) {
+                    errorOutput.textContent = 'An error occurred while processing the AI response. Please try again.';
+                    errorOutput.classList.remove('hidden');
+                    console.error('Error parsing AI response:', error);
+                } finally {
+                    loadingSpinner.classList.add('hidden');
+                    buttonText.textContent = 'Generate Ideas ✨';
+                    generateIdeasBtn.disabled = false;
+                }
+            }
+
+            generateIdeasBtn.addEventListener('click', generateInvestmentIdeas);
+        });
+    </script>
+</body>
+</html>
